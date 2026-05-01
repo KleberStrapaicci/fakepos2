@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>POS System</title>
+
+<style>
+:root{
+    --yellow:#FFD200;
+    --green:#00c853;
+    --red:#e53935;
+    --soft:#f4f6f8;
+}
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial;
+}
+
+body{
+    background:#fff;
+    height:100vh;
+    overflow:hidden;
+}
+
+.app{
+    width:100%;
+    height:100%;
+    display:flex;
+    flex-direction:column;
+}
+
+.screen{
+    display:none;
+    flex:1;
+    padding:20px;
+    flex-direction:column;
+}
+
+.screen.active{
+    display:flex;
+}
+
+.header{
+    text-align:center;
+    padding:15px 0 20px;
+    border-bottom:1px solid #eee;
+    margin-bottom:20px;
+}
+
+.header img{
+    height:26px;
+    margin-bottom:6px;
+}
+
+.header h2{
+    font-size:14px;
+    color:#333;
+}
+
+.title{
+    font-size:20px;
+    font-weight:700;
+}
+
+.subtitle{
+    color:#777;
+    margin:10px 0 20px;
+}
+
+.btn{
+    background:var(--yellow);
+    border:none;
+    padding:18px;
+    margin:8px 0;
+    border-radius:14px;
+    font-size:16px;
+    font-weight:700;
+}
+
+.display{
+    background:var(--soft);
+    padding:40px 10px;
+    border-radius:18px;
+    text-align:center;
+    margin:20px 0;
+}
+
+.value{
+    font-size:44px;
+    font-weight:800;
+}
+
+/* KEYPAD */
+.keypad{
+    margin-top:auto;
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:10px;
+}
+
+.key{
+    width:100%;
+    height:60px;
+    font-size:22px;
+    border:none;
+    background:#eee;
+    border-radius:12px;
+
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:0;
+}
+
+.key:active{
+    transform:scale(0.98);
+}
+
+.ok{
+    background:var(--green);
+    color:#fff;
+    font-weight:800;
+}
+
+.key:nth-child(10){
+    background:var(--red);
+    color:#fff;
+    font-weight:700;
+}
+
+/* LOADER */
+.loader{
+    width:60px;
+    height:60px;
+    border:6px solid #eee;
+    border-top:6px solid var(--yellow);
+    border-radius:50%;
+    animation:spin 1s linear infinite;
+}
+
+@keyframes spin{
+    100%{transform:rotate(360deg)}
+}
+
+.center{
+    justify-content:center;
+    align-items:center;
+    text-align:center;
+}
+
+.error{
+    background:var(--red);
+    color:#fff;
+}
+
+.circle{
+    width:80px;
+    height:80px;
+    background:#fff;
+    color:var(--red);
+    border-radius:50%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:38px;
+    font-weight:bold;
+    margin-bottom:20px;
+}
+
+/* ADMIN */
+#admin{
+    position:absolute;
+    bottom:12px;
+    right:12px;
+    background:rgba(0,0,0,0.92);
+    color:#fff;
+    display:none;
+    padding:12px;
+    border-radius:10px;
+    width:200px;
+    font-size:12px;
+    z-index:999;
+}
+
+/* BOTÃO ADMIN */
+#adminBtn{
+    position:absolute;
+    top:10px;
+    left:10px;
+    width:35px;
+    height:35px;
+    border-radius:8px;
+    border:none;
+    background:#222;
+    color:#fff;
+    font-size:16px;
+    display:none;
+    align-items:center;
+    justify-content:center;
+    z-index:1000;
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+<!-- HOME -->
+<div class="screen active" id="home">
+
+    <div class="header">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/8a/Logo_PagBank.svg/512px-Logo_PagBank.svg.png">
+        <h2>Maquininha Pro</h2>
+    </div>
+
+    <div class="title">Pagamento</div>
+    <div class="subtitle">Selecione uma opção</div>
+
+    <button class="btn" onclick="selectPay('Débito')">Débito</button>
+    <button class="btn" onclick="selectPay('Crédito')">Crédito</button>
+    <button class="btn" onclick="selectPay('Pix')">Pix</button>
+
+</div>
+
+<!-- VALOR -->
+<div class="screen" id="valor">
+
+    <div class="title" id="method">Pagamento</div>
+
+    <div class="display">
+        <div class="value" id="val">R$ 0,00</div>
+    </div>
+
+    <div class="keypad">
+        <button class="key" onclick="add('1')">1</button>
+        <button class="key" onclick="add('2')">2</button>
+        <button class="key" onclick="add('3')">3</button>
+        <button class="key" onclick="add('4')">4</button>
+        <button class="key" onclick="add('5')">5</button>
+        <button class="key" onclick="add('6')">6</button>
+        <button class="key" onclick="add('7')">7</button>
+        <button class="key" onclick="add('8')">8</button>
+        <button class="key" onclick="add('9')">9</button>
+
+        <button class="key" onclick="del()">⌫ Apagar</button>
+        <button class="key" onclick="add('0')">0</button>
+        <button class="key ok" onclick="next()">✓ Confirmar</button>
+    </div>
+</div>
+
+<!-- SENHA -->
+<div class="screen" id="senha">
+
+    <div class="title">Confirme a operação</div>
+    <div class="title" id="valorSenha">R$ 0,00</div>
+
+    <div class="display">
+        <div class="value" id="pin">●●●●</div>
+    </div>
+
+    <div class="keypad">
+        <button class="key" onclick="addPin('1')">1</button>
+        <button class="key" onclick="addPin('2')">2</button>
+        <button class="key" onclick="addPin('3')">3</button>
+        <button class="key" onclick="addPin('4')">4</button>
+        <button class="key" onclick="addPin('5')">5</button>
+        <button class="key" onclick="addPin('6')">6</button>
+        <button class="key" onclick="addPin('7')">7</button>
+        <button class="key" onclick="addPin('8')">8</button>
+        <button class="key" onclick="addPin('9')">9</button>
+
+        <button class="key" onclick="delPin()">⌫ Apagar</button>
+        <button class="key" onclick="addPin('0')">0</button>
+        <button class="key ok" onclick="process()">✓ Confirmar</button>
+    </div>
+</div>
+
+<!-- LOADING -->
+<div class="screen center" id="load">
+    <div class="loader"></div>
+    <h3 style="margin-top:20px;">Processando...</h3>
+</div>
+
+<!-- ERROR -->
+<div class="screen center error" id="error">
+
+    <div class="circle">✕</div>
+
+    <h2 id="err-title">Transação não autorizada</h2>
+    <p id="err-code" style="margin-top:10px;"></p>
+    <p id="err-desc" style="padding:0 25px; margin-top:10px;"></p>
+
+    <button class="btn" style="margin-top:25px;" onclick="reset()">Voltar</button>
+</div>
+
+</div>
+
+<!-- ADMIN -->
+<div id="admin">
+    <h2>Modo Técnico</h2>
+    <p>Valor: <span id="d1"></span></p>
+    <p>Senha: <span id="d2"></span></p>
+    <p>Método: <span id="d3"></span></p>
+</div>
+
+<!-- BOTÃO ADMIN -->
+<button id="adminBtn" onclick="openAdmin()">⚙️</button>
+
+<script>
+
+let valor="";
+let senha="";
+let metodo="";
+
+/* 🔊 SOM */
+function beep(freq = 600, duration = 80){
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.type = "square";
+    osc.frequency.value = freq;
+
+    gain.gain.setValueAtTime(0.1, ctx.currentTime);
+
+    osc.start();
+    osc.stop(ctx.currentTime + duration / 1000);
+}
+
+const errors=[
+{code:"E01",title:"Transação não autorizada",desc:"Negada pelo emissor."},
+{code:"05",title:"Recusado",desc:"Banco não autorizou."},
+{code:"57",title:"Bloqueado",desc:"Cartão não permitido."}
+];
+
+function show(id){
+document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+
+document.getElementById("adminBtn").style.display =
+id==="error" ? "flex" : "none";
+}
+
+/* TECLAS */
+function add(n){
+beep(800,50);
+
+if(valor.length<10) valor+=n;
+document.getElementById('val').innerText=
+"R$ "+(parseFloat(valor||0)/100).toFixed(2).replace(".",",");
+}
+
+function del(){
+beep(300,120);
+
+valor=valor.slice(0,-1);
+add("");
+}
+
+function next(){
+beep(1000,150);
+
+if(valor==="")return;
+
+// 🔥 ÚNICA ALTERAÇÃO (aqui)
+document.getElementById("valorSenha").innerText =
+"R$ "+(parseFloat(valor||0)/100).toFixed(2).replace(".",",");
+
+senha="";
+show('senha');
+}
+
+function addPin(n){
+beep(700,50);
+
+if(senha.length<4) senha+=n;
+document.getElementById('pin').innerText="●".repeat(senha.length);
+}
+
+function delPin(){
+senha=senha.slice(0,-1);
+document.getElementById('pin').innerText="●".repeat(senha.length)||"●●●●";
+}
+
+function process(){
+beep(1200,200);
+
+if(senha.length!==4)return;
+show('load');
+setTimeout(showError,2000);
+}
+
+function showError(){
+let e=errors[Math.floor(Math.random()*errors.length)];
+document.getElementById("err-title").innerText=e.title;
+document.getElementById("err-code").innerText="Código: "+e.code;
+document.getElementById("err-desc").innerText=e.desc;
+show('error');
+}
+
+function reset(){location.reload();}
+
+function selectPay(p){
+metodo=p;
+document.getElementById('method').innerText=p;
+show('valor');
+}
+
+function openAdmin(){
+document.getElementById("admin").style.display="block";
+document.getElementById("d1").innerText="R$ "+(parseFloat(valor||0)/100).toFixed(2).replace(".",",");
+document.getElementById("d2").innerText=senha||"vazio";
+document.getElementById("d3").innerText=metodo||"não definido";
+}
+
+</script>
+
+</body>
+</html>
